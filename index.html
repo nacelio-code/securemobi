@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SafeRoute — Mobilidade Segura</title>
+<style>
+  :root{--bg:linear-gradient(135deg,#e8f9ff,#d7f0ff);--accent:#00a8a8}
+  body{margin:0;font-family:Inter,Arial;background:var(--bg);color:#032b3b}
+  header{background:var(--accent);color:#fff;padding:14px;text-align:center}
+  main{max-width:980px;margin:18px auto;padding:14px}
+  .card{background:#fff;padding:14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
+  form{display:flex;gap:8px;flex-wrap:wrap}
+  input,select,button,textarea{padding:10px;border-radius:8px;border:1px solid #e6f2f2}
+  .reports{margin-top:12px}
+  .report{padding:10px;border-radius:10px;background:#f0fffe;border:1px solid #e0f7f7;margin-bottom:8px}
+  @media(max-width:700px){form{flex-direction:column}}
+</style>
+</head>
+<body>
+<header><h1>🛣️ SafeRoute — Mobilidade Segura</h1></header>
+<main>
+  <div class="card">
+    <h3>Reportar problema ou rota acessível</h3>
+    <form id="rform">
+      <input id="place" placeholder="Local (rua, ponto)" style="flex:1"/>
+      <select id="rtype"><option>Buraco</option><option>Iluminação</option><option>Acessibilidade</option><option>Outro</option></select>
+      <input id="phone" placeholder="Contato (opcional)"/>
+      <button type="submit">Reportar</button>
+    </form>
+    <div style="margin-top:10px"><input id="filter" placeholder="Filtrar por tipo ou local" style="width:100%;padding:10px;border-radius:8px"/></div>
+    <div class="reports" id="reports"></div>
+  </div>
+</main>
+
+<script>
+  const key="saferoute_v1";
+  let reports = JSON.parse(localStorage.getItem(key)||"null")||[
+    {id:1,place:"Av. Central, 200",type:"Iluminação",phone:"",date:Date.now()-86400000},
+    {id:2,place:"Rua das Flores",type:"Acessibilidade",phone:"",date:Date.now()-3600000}
+  ];
+  function save(){localStorage.setItem(key,JSON.stringify(reports));}
+  const repEl=document.getElementById("reports");
+  function render(q=""){
+    repEl.innerHTML="";
+    const s=q.toLowerCase();
+    reports.filter(r=>!s|| (r.place+r.type+(r.phone||"")).toLowerCase().includes(s)).forEach(r=>{
+      const d=document.createElement("div"); d.className="report";
+      d.innerHTML=`<strong>${r.type}</strong> — ${r.place}<div style="font-size:13px;color:#555">Reportado: ${new Date(r.date).toLocaleString()}</div>
+        <div style="margin-top:8px"><button data-id="${r.id}" class="resolve">Resolvido</button> <button data-id="${r.id}" class="share">Compartilhar</button></div>`;
+      repEl.appendChild(d);
+    });
+    if(!repEl.innerHTML) repEl.innerHTML="<p style='color:#666'>Nenhum relatório</p>";
+  }
+
+  document.getElementById("rform").onsubmit = e=>{
+    e.preventDefault();
+    const place=document.getElementById("place").value.trim(); const type=document.getElementById("rtype").value; const phone=document.getElementById("phone").value.trim();
+    if(!place) return alert("Descreva o local.");
+    const id=Date.now(); reports.unshift({id,place,type,phone,date:Date.now()}); save(); render(document.getElementById("filter").value);
+    e.target.reset();
+  };
+
+  repEl.addEventListener("click", e=>{
+    if(e.target.matches(".resolve")){ reports = reports.filter(r=>r.id!=e.target.dataset.id); save(); render(document.getElementById("filter").value); }
+    if(e.target.matches(".share")){ const r=reports.find(x=>x.id==e.target.dataset.id); navigator.clipboard?.writeText(`${r.type} em ${r.place}`); alert("Detalhes copiados para compartilhar."); }
+  });
+
+  document.getElementById("filter").oninput = e=>render(e.target.value);
+  render();
+</script>
+</body>
+</html>
